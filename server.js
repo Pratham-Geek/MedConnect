@@ -52,18 +52,6 @@ const patientSchema = new mongoose.Schema({
 
 const Patient = mongoose.model('Patient', patientSchema);
 
-const doctorSchema = new mongoose.Schema({
-  fullName: { type: String, required: true, trim: true, minlength: 2, maxlength: 100 },
-  email: { type: String, required: true, unique: true, lowercase: true, trim: true },
-  mobile: { type: String, required: true, trim: true },
-  department: { type: String, required: true, trim: true, maxlength: 100 },
-  licenseNumber: { type: String, required: true, unique: true, uppercase: true, trim: true },
-  passwordHash: { type: String, required: true, select: false },
-  role: { type: String, enum: ['doctor', 'admin'], default: 'doctor' }
-}, { timestamps: true });
-
-const Doctor = mongoose.model('Doctor', doctorSchema);
-
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 10,
@@ -103,118 +91,6 @@ function startPatientSession(req, patientId) {
   });
 }
 
-function publicDoctor(doctor) {
-  return {
-    id: doctor.id,
-    fullName: doctor.fullName,
-    email: doctor.email,
-    mobile: doctor.mobile,
-    department: doctor.department,
-    licenseNumber: doctor.licenseNumber,
-    role: doctor.role
-  };
-}
-
-function startDoctorSession(req, doctorId) {
-  return new Promise((resolve, reject) => {
-    req.session.regenerate(error => {
-      if (error) {
-        reject(error);
-        return;
-      }
-      req.session.doctorId = doctorId;
-      req.session.save(saveError => saveError ? reject(saveError) : resolve());
-    });
-  });
-}
-
-app.post('/api/doctor/register', authLimiter, async (req, res, next) => {
-  try {
-    const fullName = typeof req.body?.fullName === 'string' ? req.body.fullName.trim() : '';
-    const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
-    const mobile = typeof req.body?.mobile === 'string' ? normalizeMobile(req.body.mobile) : '';
-    const department = typeof req.body?.department === 'string' ? req.body.department.trim() : '';
-    const licenseNumber = typeof req.body?.licenseNumber === 'string' ? req.body.licenseNumber.trim().toUpperCase() : '';
-    const password = typeof req.body?.password === 'string' ? req.body.password : '';
-
-    if (fullName.length < 2 || fullName.length > 100) {
-      return res.status(400).json({ error: 'Enter a valid doctor name.' });
-    }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      return res.status(400).json({ error: 'Enter a valid email address.' });
-    }
-    if (!isValidMobile(mobile)) {
-      return res.status(400).json({ error: 'Enter a valid mobile number.' });
-    }
-    if (!department || department.length > 100) {
-      return res.status(400).json({ error: 'Enter your department.' });
-    }
-    if (!licenseNumber || licenseNumber.length > 30) {
-      return res.status(400).json({ error: 'Enter a valid medical license number.' });
-    }
-    if (password.length < 8 || password.length > 128) {
-      return res.status(400).json({ error: 'Password must be between 8 and 128 characters.' });
-    }
-
-    const doctor = await Doctor.create({
-      fullName,
-      email,
-      mobile,
-      department,
-      licenseNumber,
-      passwordHash: await bcrypt.hash(password, 12),
-      role: 'doctor'
-    });
-    await startDoctorSession(req, doctor.id);
-    return res.status(201).json({ doctor: publicDoctor(doctor) });
-  } catch (error) {
-    if (error.code === 11000) {
-      return res.status(409).json({ error: 'An account already exists with that email or license number.' });
-    }
-    return next(error);
-  }
-});
-
-app.post('/api/doctor/login', authLimiter, async (req, res, next) => {
-  try {
-    const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
-    const password = typeof req.body?.password === 'string' ? req.body.password : '';
-    const doctor = await Doctor.findOne({ email }).select('+passwordHash');
-    if (!doctor || !await bcrypt.compare(password, doctor.passwordHash)) {
-      return res.status(401).json({ error: 'Invalid doctor email or password.' });
-    }
-    await startDoctorSession(req, doctor.id);
-    return res.json({ doctor: publicDoctor(doctor) });
-  } catch (error) {
-    return next(error);
-  }
-});
-
-app.get('/api/doctor/me', async (req, res, next) => {
-  try {
-    if (!req.session.doctorId) {
-      return res.status(401).json({ error: 'You are not signed in as a doctor.' });
-    }
-    const doctor = await Doctor.findById(req.session.doctorId);
-    if (!doctor) {
-      return res.status(401).json({ error: 'Doctor account was not found.' });
-    }
-    return res.json({ doctor: publicDoctor(doctor) });
-  } catch (error) {
-    return next(error);
-  }
-});
-
-app.post('/api/doctor/logout', (req, res, next) => {
-  req.session.destroy(error => {
-    if (error) {
-      next(error);
-      return;
-    }
-    res.clearCookie('careconnect.sid', { httpOnly: true, sameSite: 'lax' });
-    res.status(204).end();
-  });
-});
 
 app.post('/api/auth/register', authLimiter, async (req, res, next) => {
   try {
