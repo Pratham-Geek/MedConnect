@@ -16,6 +16,4 @@ window.HSP={go,filter:q=>{state.q=q;render()},profile:id=>{state.modal={type:'pr
 })();
 
 
-    renderPage(page);
-  };
-})();
+    
