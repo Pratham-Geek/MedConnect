@@ -1,223 +1,139 @@
-const path = require('node:path');
-const express = require('express');
-const session = require('express-session');
-const MongoStore = require('connect-mongo');
-const mongoose = require('mongoose');
-const bcrypt = require('bcryptjs');
-const rateLimit = require('express-rate-limit').rateLimit;
-const connectToMongoDB = require('./connect');
-require('dotenv').config();
+(() => {
+  const root = document.querySelector('#app');
+  const renderPage = window.HSP.go;
+  let doctorSignedIn = false;
+  let doctorProfile = null;
+  let isRegistration = false;
 
-const { MONGODB_URI, SESSION_SECRET } = process.env;
-const PORT = Number(process.env.PORT) || 3000;
+  function showLogin() {
+    const page = root.querySelector('main');
+    if (!page) return;
 
-if (!MONGODB_URI) {
-  throw new Error('MONGODB_URI is required. Set it in your .env file.');
-}
+    page.outerHTML = `
+      <main class="hp-page">
+        <div class="hp-breadcrumb">Clinician Portal / Doctor login</div>
+        <h1>Doctor portal login</h1>
+        <p>Sign in with your registered doctor account.</p>
+        <form class="hp-panel hp-form doctor-login-card">
+          <label for="doctor-demo-email">Email address</label>
+          <input id="doctor-demo-email" name="email" type="email" autocomplete="username" required>
+          <label for="doctor-demo-password">Password</label>
+          <input id="doctor-demo-password" name="password" type="password" autocomplete="current-password" required minlength="8">
+          <p class="doctor-login-message" role="status" aria-live="polite"></p>
+          <button class="hp-button" type="submit">Sign in to doctor portal</button>
+          <p style="text-align:center;font-size:13px;margin-top:14px">
+            <button type="button" class="hp-link" id="doctor-register-toggle" style="border:0;background:none;color:#00549f;font-weight:bold;cursor:pointer">
+              Register a doctor account
+            </button>
+          </p>
+        </form>
+      </main>`;
 
-if (!SESSION_SECRET || SESSION_SECRET.length < 32) {
-  throw new Error('SESSION_SECRET must contain at least 32 characters. Set it in your .env file.');
-}
-
-const app = express();
-app.disable('x-powered-by');
-if (process.env.NODE_ENV === 'production') {
-  app.set('trust proxy', 1);
-}
-app.use(express.json({ limit: '10kb' }));
-app.use(session({
-  name: 'careconnect.sid',
-  secret: SESSION_SECRET,
-  resave: false,
-  saveUninitialized: false,
-  store: MongoStore.create({
-    mongoUrl: MONGODB_URI,
-    collectionName: 'sessions',
-    ttl: 60 * 60 * 8
-  }),
-  cookie: {
-    httpOnly: true,
-    sameSite: 'lax',
-    secure: process.env.NODE_ENV === 'production',
-    maxAge: 1000 * 60 * 60 * 8
-  }
-}));
-
-const patientSchema = new mongoose.Schema({
-  fullName: { type: String, required: true, trim: true, minlength: 2, maxlength: 100 },
-  mobile: { type: String, required: true, unique: true, trim: true },
-  hospitalId: { type: String, required: true, unique: true, uppercase: true },
-  passwordHash: { type: String, required: true, select: false }
-}, { timestamps: true });
-
-const Patient = mongoose.model('Patient', patientSchema);
-
-const authLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  limit: 10,
-  standardHeaders: 'draft-8',
-  legacyHeaders: false,
-  message: { error: 'Too many attempts. Please wait a few minutes and try again.' }
-});
-
-function normalizeMobile(value) {
-  return value.trim().replace(/[\s()-]/g, '');
-}
-
-function isValidMobile(value) {
-  return /^\+?\d{10,15}$/.test(value);
-}
-
-function publicPatient(patient) {
-  return {
-    id: patient.id,
-    fullName: patient.fullName,
-    mobile: patient.mobile,
-    hospitalId: patient.hospitalId
-  };
-}
-
-function startPatientSession(req, patientId) {
-  return new Promise((resolve, reject) => {
-    req.session.regenerate(error => {
-      if (error) {
-        reject(error);
-        return;
+    const form = root.querySelector('.doctor-login-card');
+    root.querySelector('#doctor-register-toggle').addEventListener('click', showRegistration);
+    form.addEventListener('submit', async event => {
+      event.preventDefault();
+      const message = form.querySelector('.doctor-login-message');
+      const submit = form.querySelector('button[type="submit"]');
+      submit.disabled = true;
+      message.textContent = 'Signing in…';
+      try {
+        const response = await fetch('/api/doctor/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'same-origin',
+          body: JSON.stringify({ email: form.elements.email.value, password: form.elements.password.value })
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || 'Unable to sign in.');
+        doctorSignedIn = true;
+        doctorProfile = result.doctor;
+        showDashboard();
+      } catch (error) {
+        message.textContent = error.message || 'Unable to sign in.';
+        submit.disabled = false;
       }
-
-      req.session.patientId = patientId;
-      req.session.save(saveError => saveError ? reject(saveError) : resolve());
     });
-  });
-}
+  }
 
-app.post('/api/auth/register', authLimiter, async (req, res, next) => {
-  try {
-    const fullName = typeof req.body?.fullName === 'string' ? req.body.fullName.trim() : '';
-    const mobile = typeof req.body?.mobile === 'string' ? normalizeMobile(req.body.mobile) : '';
-    const password = typeof req.body?.password === 'string' ? req.body.password : '';
-
-    if (fullName.length < 2 || fullName.length > 100) {
-      return res.status(400).json({ error: 'Enter a name between 2 and 100 characters.' });
-    }
-
-    if (!isValidMobile(mobile)) {
-      return res.status(400).json({ error: 'Enter a valid mobile number with 10 to 15 digits.' });
-    }
-
-    if (password.length < 8 || password.length > 128) {
-      return res.status(400).json({ error: 'Password must be between 8 and 128 characters.' });
-    }
-
-    const patient = await Patient.create({
-      fullName,
-      mobile,
-      hospitalId: `CC${new mongoose.Types.ObjectId().toHexString().slice(-10).toUpperCase()}`,
-      passwordHash: await bcrypt.hash(password, 12)
+  function showRegistration() {
+    const page = root.querySelector('main');
+    if (!page) return;
+    page.outerHTML = `
+      <main class="hp-page">
+        <div class="hp-breadcrumb">Clinician Portal / Doctor registration</div>
+        <h1>Doctor registration</h1>
+        <p>Create a doctor account for the portal.</p>
+        <form class="hp-panel hp-form doctor-login-card">
+          <label>Full name</label><input name="fullName" required minlength="2" maxlength="100" autocomplete="name">
+          <label>Email address</label><input name="email" type="email" required autocomplete="email">
+          <label>Mobile number</label><input name="mobile" type="tel" required autocomplete="tel">
+          <label>Department</label><input name="department" required maxlength="100">
+          <label>License number</label><input name="licenseNumber" required maxlength="30" autocomplete="off">
+          <label>Password</label><input name="password" type="password" required minlength="8" maxlength="128" autocomplete="new-password">
+          <p class="doctor-login-message" role="status" aria-live="polite"></p>
+          <button class="hp-button" type="submit">Create doctor account</button>
+          <p style="text-align:center;font-size:13px;margin-top:14px">
+            <button type="button" class="hp-link" id="doctor-login-toggle" style="border:0;background:none;color:#00549f;font-weight:bold;cursor:pointer">Back to login</button>
+          </p>
+        </form>
+      </main>`;
+    root.querySelector('#doctor-login-toggle').addEventListener('click', showLogin);
+    const form = root.querySelector('.doctor-login-card');
+    form.addEventListener('submit', async event => {
+      event.preventDefault();
+      const message = form.querySelector('.doctor-login-message');
+      const submit = form.querySelector('button[type="submit"]');
+      submit.disabled = true;
+      try {
+        const body = Object.fromEntries(new FormData(form).entries());
+        const response = await fetch('/api/doctor/register', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'same-origin',
+          body: JSON.stringify(body)
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || 'Unable to register.');
+        doctorSignedIn = true;
+        doctorProfile = result.doctor;
+        showDashboard();
+      } catch (error) {
+        message.textContent = error.message || 'Unable to register.';
+        submit.disabled = false;
+      }
     });
-
-    await startPatientSession(req, patient.id);
-    return res.status(201).json({ patient: publicPatient(patient) });
-  } catch (error) {
-    if (error.code === 11000 && error.keyPattern?.mobile) {
-      return res.status(409).json({ error: 'An account is already registered with that mobile number.' });
-    }
-    return next(error);
   }
-});
 
-app.post('/api/auth/login', authLimiter, async (req, res, next) => {
-  try {
-    const identifier = typeof req.body?.identifier === 'string' ? req.body.identifier.trim() : '';
-    const password = typeof req.body?.password === 'string' ? req.body.password : '';
-    const mobile = normalizeMobile(identifier);
-    const lookup = isValidMobile(mobile)
-      ? { mobile }
-      : { hospitalId: identifier.toUpperCase() };
-
-    const patient = await Patient.findOne(lookup).select('+passwordHash');
-    if (!patient || !await bcrypt.compare(password, patient.passwordHash)) {
-      return res.status(401).json({ error: 'Invalid hospital ID/mobile number or password.' });
+  function showDashboard() {
+    renderPage('doctor');
+    const page = root.querySelector('.hp-page');
+    page.querySelector('.hp-breadcrumb').textContent = 'Clinician Portal / Dashboard';
+    page.querySelector('h1').textContent = 'Doctor dashboard';
+    if (doctorProfile) {
+      const name = page.querySelector('p');
+      if (name) name.textContent = `${doctorProfile.fullName} · ${doctorProfile.department} · License ${doctorProfile.licenseNumber}`;
     }
-
-    await startPatientSession(req, patient.id);
-    return res.json({ patient: publicPatient(patient) });
-  } catch (error) {
-    return next(error);
+    page.insertAdjacentHTML('afterbegin', `
+      <div class="doctor-dashboard-actions">
+        <button class="hp-outline" type="button" id="doctor-demo-logout">Sign out</button>
+      </div>`);
+    page.querySelector('#doctor-demo-logout').addEventListener('click', async () => {
+      await fetch('/api/doctor/logout', { method: 'POST', credentials: 'same-origin' }).catch(() => {});
+      doctorSignedIn = false;
+      doctorProfile = null;
+      showLogin();
+    });
   }
-});
 
-app.get('/api/auth/me', async (req, res, next) => {
-  try {
-    if (!req.session.patientId) {
-      return res.status(401).json({ error: 'You are not signed in.' });
-    }
-
-    const patient = await Patient.findById(req.session.patientId);
-    if (!patient) {
-      req.session.destroy(error => {
-        if (error) {
-          next(error);
-          return;
-        }
-        res.status(401).json({ error: 'Patient account was not found.' });
-      });
+  window.HSP.go = page => {
+    if (page === 'doctor' || page === 'doctor-login') {
+      if (doctorSignedIn) showDashboard();
+      else showLogin();
+      window.scrollTo(0, 0);
       return;
     }
 
-    return res.json({ patient: publicPatient(patient) });
-  } catch (error) {
-    return next(error);
-  }
-});
-
-app.post('/api/auth/logout', (req, res, next) => {
-  req.session.destroy(error => {
-    if (error) {
-      next(error);
-      return;
-    }
-    res.clearCookie('careconnect.sid', { httpOnly: true, sameSite: 'lax' });
-    res.status(204).end();
-  });
-});
-
-app.use('/api', (req, res) => res.status(404).json({ error: 'API endpoint not found.' }));
-const privateFiles = new Set(['/server.js', '/package.json', '/package-lock.json', '/.env.example', '/README.md']);
-app.use((req, res, next) => {
-  const requestPath = req.path.toLowerCase();
-  if (privateFiles.has(requestPath) || requestPath.startsWith('/node_modules/')) {
-    res.sendStatus(404);
-    return;
-  }
-  next();
-});
-app.use(express.static(path.join(__dirname)));
-
-app.use((error, req, res, next) => {
-  if (res.headersSent) {
-    next(error);
-    return;
-  }
-
-  if (error instanceof SyntaxError && Object.hasOwn(error, 'body')) {
-    res.status(400).json({ error: 'Request body must be valid JSON.' });
-    return;
-  }
-
-  console.error(error);
-  res.status(500).json({ error: 'The server could not complete the request.' });
-});
-
-async function start() {
-  await connectToMongoDB(MONGODB_URI);
-  await Patient.init();
-  app.listen(PORT, () => {
-    console.log(`CareConnect is running at http://localhost:${PORT}`);
-  });
-}
-
-start().catch(error => {
-  console.error('Unable to start CareConnect. Check that MongoDB is running and the environment settings are valid.', error);
-  process.exitCode = 1;
-});
+    renderPage(page);
+  };
+})();
