@@ -34,51 +34,43 @@
   <div class="eyebrow">Project Viva Preparation</div>
   <h1>CareConnect</h1>
   <div class="subtitle">Healthcare appointment booking and hospital OPD portal frontend</div>
-  <div class="meta"><b>Technology:</b> HTML5, CSS3, Vanilla JavaScript<br><b>Project type:</b> Responsive single-page frontend prototype<br><b>Prepared:</b> 7 September 2026</div>
+  <div class="meta"><b>Technology:</b> React, Vite, HTML5, CSS3, Node.js, Express, MongoDB<br><b>Project type:</b> Responsive single-page application<br><b>Prepared:</b> 7 September 2026</div>
   <div class="box" style="margin-top:35pt"><b>One-minute introduction</b><br>CareConnect is a responsive healthcare appointment booking app with a MongoDB-backed patient registration and login API. Patient passwords are hashed and sessions are stored server-side. Appointment and clinician workflows remain frontend prototypes and are not persisted.</div>
 </section>
 
 <h2>1. Project Overview</h2>
-<p>CareConnect is designed to make healthcare appointment booking simple and accessible. It provides separate experiences for patients, doctors or clinicians, and hospital OPD services.</p>
-<ul><li>Search doctors by name or specialty.</li><li>View doctor details, ratings, experience, and next available time.</li><li>Book, confirm, and cancel appointments.</li><li>Register and log in as a patient.</li><li>View a prototype clinician dashboard with appointments and availability.</li><li>Use a hospital portal for departments, doctors, patient services, and OPD bookings.</li></ul>
+<p>CareConnect is a single-page hospital OPD portal with patient registration and login, department browsing, appointment screens, and doctor applications requiring manual approval.</p>
+<ul><li>Browse departments and filter clinicians by specialty.</li><li>View clinician details and submit an OPD appointment request.</li><li>Register and log in as a patient using the API.</li><li>Apply for doctor access and wait for manual approval.</li><li>Use the clinician portal to sign in and view approved account details; appointment management is not available yet.</li></ul>
 
 <h2>2. Technologies Used</h2>
-<ul><li><b>HTML5:</b> document structure and application root.</li><li><b>CSS3:</b> layout, colors, typography, responsive design, cards, modals, and dashboards.</li><li><b>Vanilla JavaScript:</b> state management, navigation, filtering, forms, and appointment logic.</li><li><b>Node.js and Express:</b> server and patient/doctor authentication APIs.</li><li><b>MongoDB and Mongoose:</b> patient and doctor account, application, and session storage.</li><li><b>bcryptjs:</b> password hashing.</li><li><b>Template literals:</b> dynamic HTML generation.</li><li><b>CSS custom properties:</b> reusable colors and design tokens.</li><li><b>Google Fonts:</b> DM Sans and Manrope for the main design.</li></ul>
+<ul><li><b>React:</b> component-based rendering, state, navigation, and forms.</li><li><b>Vite:</b> frontend development server and production build.</li><li><b>HTML5 and CSS3:</b> document structure, layout, colors, responsive design, cards, and modals.</li><li><b>Node.js and Express:</b> server and patient/doctor authentication APIs.</li><li><b>MongoDB and Mongoose:</b> patient and doctor accounts, applications, and sessions.</li><li><b>bcryptjs:</b> password hashing.</li><li><b>JSX:</b> component markup rendered by React.</li><li><b>CSS custom properties:</b> reusable colors and design tokens.</li></ul>
 
 <h2>3. File-by-File Explanation</h2>
 <ul>
-<li><b>index.html:</b> Loads all CSS and JavaScript files and contains <code>&lt;div id="app"&gt;&lt;/div&gt;</code>.</li>
-<li><b>app.js:</b> Original patient appointment application, doctor data, pages, search, booking, authentication forms, and appointments.</li>
-<li><b>style.css:</b> Styling for the original CareConnect experience.</li>
-<li><b>enhancements.js:</b> Adds doctor profile modals, a clinician workspace, approval controls, and extra styling.</li>
-<li><b>professional.js:</b> A second patient and clinician portal implementation using the global <code>MC</code> object.</li>
-<li><b>professional.css:</b> Styling for the professional portal.</li>
-<li><b>hospital-portal.js:</b> Hospital OPD portal using the global <code>HSP</code> object.</li>
-<li><b>server.js:</b> Express API, MongoDB patient and doctor models, password hashing, approval checks, and server-side sessions.</li>
-<li><b>patient-auth.js:</b> Connects patient registration/login and doctor applications to the API.</li>
-<li><b>doctor-portal.js:</b> Connects doctor login and the approval-gated account dashboard to the API.</li>
-<li><b>README.md:</b> Local MongoDB setup and run instructions.</li>
-<li><b>hospital-portal.css:</b> Institutional hospital portal design and responsive rules.</li>
-<li><b>auth-options.js:</b> Adds sign-in and sign-up links after the page is rendered.</li>
-<li><b>form-switcher.js:</b> Adds a registration link to the login form.</li>
-<li><b>sehatconnect-brand.js:</b> Applies the CareConnect product name, title, tagline, and branding.</li>
+<li><b>index.html:</b> Vite entry page containing <code>&lt;div id="app"&gt;&lt;/div&gt;</code> and the React module entry point.</li>
+<li><b>src/main.jsx</b> and <b>src/App.jsx:</b> Mount the React app and render the landing page, departments, patient flows, and appointment screens.</li>
+<li><b>hospital-portal.css:</b> Styles the active portal and its responsive layouts.</li>
+<li><b>src/App.jsx:</b> Connects patient registration/login and approval-gated doctor flows to the existing API.</li>
+<li><b>doctor-portal.css:</b> Styles the doctor login and account dashboard.</li>
+<li><b>server.js:</b> Express API, MongoDB models, password hashing, approval checks, server-side sessions, and production React build hosting.</li>
+<li><b>connect.js:</b> Connects the server to MongoDB.</li>
+<li><b>README.md:</b> Local setup, doctor approval, and deployment instructions.</li>
 </ul>
 
 <h2>4. Architecture and Rendering</h2>
-<p>The project uses a manually implemented single-page application pattern. There is one HTML page, and JavaScript changes the content of the <code>#app</code> element without a full page reload.</p>
-<pre>state.page = 'doctors';
-render();</pre>
-<p>The <code>state</code> object stores the current page, role, search query, modal, selected slot, and bookings. The <code>render()</code> function reads the state, creates HTML using template literals, and assigns it to <code>innerHTML</code>.</p>
-<p>Navigation functions such as <code>navigate()</code>, <code>go()</code>, <code>MC.go()</code>, and <code>HSP.go()</code> update the current page and call <code>render()</code>.</p>
+<p>The project uses a React single-page application mounted into <code>#app</code>. Vite builds the React entry point into static files, and Express serves that build alongside the existing API.</p>
+<pre>const [page, setPage] = useState('home');</pre>
+<p>React state stores the current page, role, search query, modal, selected slot, bookings, and doctor session. Components render the page from that state instead of constructing markup with <code>innerHTML</code>.</p>
+<p>Navigation and form handlers live in React components. Patient registration/login and the approval-gated doctor portal continue to use the same Express API endpoints and session cookies.</p>
 
 <h2>5. Patient User Flow</h2>
 <h3>Home page</h3><p>The home page contains the brand header, search box, specialty options, healthcare steps, and recommended doctors.</p>
 <h3>Doctor search</h3><p>The search query is converted to lowercase and matched against the combined doctor name and specialty:</p>
-<pre>doctors.filter(d =&gt;
-  (d.name + d.spec).toLowerCase().includes(state.query.toLowerCase())
+<pre>doctors.filter(doctor =&gt;
+  (doctor.name + doctor.dept).toLowerCase().includes(query.toLowerCase())
 );</pre>
 <h3>Booking flow</h3><ol><li>The user clicks a booking button.</li><li>The doctor ID is stored in the modal state.</li><li>A booking modal is rendered.</li><li>The user selects a time slot.</li><li>A new appointment object is inserted into the bookings array.</li><li>The modal closes and the appointments page is displayed.</li></ol>
-<h3>Cancellation</h3><p>The appointment is updated and the page is re-rendered. In <code>app.js</code>, cancellation produces a <code>Cancelled</code> status. The hospital portal currently changes a cancelled appointment to <code>pending</code>, which is an inconsistency.</p>
+<h3>Cancellation</h3><p>Appointment entries currently live only in browser memory and are not persisted to MongoDB. The appointment actions should be connected to a reviewed scheduling API before real use.</p>
 
 <h2>6. Authentication and Forms</h2>
 <p>Patient registration and login submit to the Express API. Registration saves a patient record in MongoDB, hashes the password with bcrypt, assigns a CareConnect ID, and creates a server-side session. Login accepts a mobile number or CareConnect ID.</p>
@@ -90,14 +82,13 @@ render();</pre>
 
 <h2>8. Hospital OPD Portal</h2>
 <p>The hospital portal provides a more institutional interface for public health services.</p>
-<ul><li>Emergency notice for non-emergency OPD services.</li><li>New patient registration and patient login.</li><li>Departments and doctor search.</li><li>Doctor profiles and OPD appointment booking.</li><li>Appointment dashboard and guidance.</li><li>Clinician portal with daily appointments and approval actions.</li><li>Patient services, notices, accessibility, and language controls.</li></ul>
-<p>The portal exposes functions through <code>window.HSP</code>, allowing inline HTML handlers to call functions such as <code>HSP.go()</code>, <code>HSP.book()</code>, and <code>HSP.confirm()</code>.</p>
+<ul><li>Emergency notice for non-emergency OPD services.</li><li>New patient registration and patient login.</li><li>Department filtering and clinician profiles.</li><li>OPD appointment screens and appointment guidance.</li><li>Doctor applications with manual approval and an account-only clinician portal.</li></ul>
+<p>React components handle navigation, search, profile and booking dialogs, and appointment actions through component props and state.</p>
 
 <h2>9. Modal and State Management</h2>
 <p>Modals are used for doctor profiles and appointment booking. A modal is closed using the close button, outside-background click, or navigation.</p>
-<pre>if (event.target === this) {
-  state.modal = null;
-  render();
+<pre>if (event.target === event.currentTarget) {
+  setModal(null);
 }</pre>
 <p>This check ensures that clicking inside the modal does not close it accidentally.</p>
 
@@ -107,32 +98,29 @@ render();</pre>
 <h2>11. Design Decisions</h2>
 <p>The main design uses teal, mint, navy, and white to suggest healthcare, clarity, and trust. The professional portal uses a polished dashboard style, while the hospital portal uses blue institutional colors and more formal typography. Cards, badges, status labels, modals, and clear call-to-action buttons support scanning and repeated appointment actions.</p>
 
-<h2>12. Important Architecture Issue</h2>
-<div class="box warning"><b>Multiple implementations render into the same root.</b><br><code>app.js</code>, <code>professional.js</code>, and <code>hospital-portal.js</code> all render into <code>#app</code>. Since scripts execute sequentially, the last implementation, the hospital portal, becomes the final visible application. The project therefore contains overlapping prototypes instead of one clean application.</div>
-<p>A production solution should keep one implementation, create separate routes or pages, or use a component-based framework with a proper router.</p>
+<h2>12. Frontend Architecture</h2>
+<p>The active frontend is a React application built with Vite. React owns page state, rendering, navigation, and patient/doctor form behavior. The Express backend and its existing API endpoints remain unchanged.</p>
 
 <h2>13. Limitations and Improvements</h2>
-<ul><li>Appointments are not persisted.</li><li>Doctor applications require manual approval in MongoDB Atlas; there is no in-app admin workflow.</li><li>No real doctor availability service.</li><li>No payment, email, SMS, or reminder integration.</li><li>Some filters and buttons are visual only.</li><li>Inline event handlers reduce maintainability.</li><li>User input is inserted into HTML and should be escaped or safely rendered.</li><li>Accessibility support is incomplete.</li><li>Multiple renderers overwrite the same application root.</li><li>Google Fonts require internet access.</li><li>The app has not been hardened for production use.</li></ul>
+<ul><li>Appointments are not persisted.</li><li>Doctor applications require manual approval in MongoDB Atlas; there is no in-app admin workflow.</li><li>No real doctor availability service.</li><li>No payment, email, SMS, or reminder integration.</li><li>Appointment date choices are not connected to a live scheduling service.</li><li>Accessibility support is incomplete.</li><li>The app has not been hardened for production use.</li></ul>
 <p>Future improvements include persisting appointments, clinician account management, URL routing, automated tests, improved keyboard navigation, ARIA labels, and a single source of truth for doctor and appointment data.</p>
 
 <div class="page-break"></div>
 <h2>14. Likely Viva Questions and Answers</h2>
 <div class="qa"><b>Q: What is the purpose of this project?</b><br>A: It provides a frontend healthcare platform for searching doctors, booking appointments, managing visits, and supporting hospital OPD services.</div>
-<div class="qa"><b>Q: Why did you use JavaScript?</b><br>A: JavaScript provides dynamic navigation, filtering, modal dialogs, form handling, appointment creation, and dashboard updates without reloading the page.</div>
+<div class="qa"><b>Q: Why did you use React?</b><br>A: React provides component-based UI rendering and state-driven navigation, filtering, dialogs, forms, and dashboard updates without reloading the page.</div>
 <div class="qa"><b>Q: What is a single-page application?</b><br>A: It loads one HTML document and changes the displayed content dynamically using JavaScript.</div>
-<div class="qa"><b>Q: Why is the <code>render()</code> function important?</b><br>A: It centralizes UI updates. Whenever state changes, render creates the interface from the latest state.</div>
-<div class="qa"><b>Q: What does the state object contain?</b><br>A: It contains the current page, selected role, search query, active modal, selected slot, and appointment list.</div>
+<div class="qa"><b>Q: How does React update the page?</b><br>A: React re-renders affected components when state changes, keeping the visible interface in sync with application data.</div>
+<div class="qa"><b>Q: What does the React state contain?</b><br>A: It contains the current page, selected role, search query, active modal, selected slot, and appointment list.</div>
 <div class="qa"><b>Q: How does search work?</b><br>A: It performs a case-insensitive substring search against doctor names and specialties.</div>
 <div class="qa"><b>Q: How does patient authentication work?</b><br>A: An Express API validates patient credentials, stores bcrypt password hashes in MongoDB, and keeps sign-in state in a server-side session. The local prototype still needs production security review and HTTPS.</div>
 <div class="qa"><b>Q: What happens after confirming an appointment?</b><br>A: A new booking object is added to the in-memory bookings array, the modal closes, and the appointments page opens.</div>
-<div class="qa"><b>Q: What is the purpose of MutationObserver?</b><br>A: It watches for DOM changes and reapplies dynamic links or branding after the application re-renders.</div>
 <div class="qa"><b>Q: How is responsive design achieved?</b><br>A: CSS media queries adjust grids, spacing, navigation, sidebars, and cards for smaller screens.</div>
-<div class="qa"><b>Q: What would you improve first?</b><br>A: I would consolidate the duplicate renderers, persist appointments, add clinician account management, complete accessibility work, and add automated tests.</div>
+<div class="qa"><b>Q: What would you improve first?</b><br>A: I would persist appointments, add clinician account management, complete accessibility work, and add automated tests.</div>
 
 <h2>15. Final Viva Answer</h2>
-<div class="box">“CareConnect is a responsive healthcare appointment booking app developed using HTML, CSS, vanilla JavaScript, Node.js, Express, and MongoDB. Patients can search doctors, view profiles, and manage prototype appointments. Patient registration and login use a MongoDB-backed API with password hashing and server-side sessions. Appointment persistence and clinician account management remain future improvements. The local prototype would need a full privacy and security review before production use.”</div>
+<div class="box">“CareConnect is a responsive healthcare appointment booking app developed using React, Vite, CSS, Node.js, Express, and MongoDB. Patients can search doctors, view profiles, and manage prototype appointments. Patient registration and login use a MongoDB-backed API with password hashing and server-side sessions. Appointment persistence and clinician account management remain future improvements. The local prototype would need a full privacy and security review before production use.”</div>
 
 <footer>CareConnect Viva Guide | Frontend prototype documentation</footer>
 </body>
 </html>
-
