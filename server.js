@@ -361,7 +361,17 @@ app.use((req, res, next) => {
   }
   next();
 });
-app.use(express.static(path.join(__dirname)));
+const frontendBuild = path.join(__dirname, 'dist');
+app.use(express.static(frontendBuild));
+app.use((req, res, next) => {
+  if (req.method !== 'GET' && req.method !== 'HEAD') {
+    next();
+    return;
+  }
+  res.sendFile(path.join(frontendBuild, 'index.html'), error => {
+    if (error) next(error);
+  });
+});
 
 app.use((error, req, res, next) => {
   if (res.headersSent) {
