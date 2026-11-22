@@ -1,25 +1,6 @@
-.doctor-demo-note {
-  margin: 0 0 18px;
-  padding: 13px 15px;
-  border: 1px solid #e8c86f;
-  border-radius: 5px;
-  background: #fff8df;
-  color: #705719;
-  font-size: 13px;
-  line-height: 1.5;
-}
-
 .doctor-login-card {
   max-width: 480px;
-}
-
-.doctor-demo-credentials {
-  margin: 15px 0;
-  padding: 12px;
-  background: #eef6fc;
-  color: #365568;
-  font-size: 13px;
-  line-height: 1.7;
+  box-shadow: 0 10px 30px rgba(0, 84, 159, 0.12);
 }
 
 .doctor-login-message {
@@ -32,8 +13,9 @@
   margin: 14px 0;
 }
 
-.doctor-login-card {
-  box-shadow: 0 10px 30px rgba(0, 84, 159, 0.12);
+.doctor-login-card .hp-button {
+  border-radius: 5px;
+  box-shadow: none;
 }
 
 .doctor-login-card .hp-button {
