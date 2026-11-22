@@ -1,6 +1,0 @@
-/* Keep account access visible on compact screens. */
-@media (max-width: 800px) {
-  .mc-nav .mc-signin { display: block !important; font-size: 13px; }
-  .mc-nav { gap: 12px; }
-  .mc-nav .mc-primary { padding: 10px 12px; font-size: 13px; }
-}
