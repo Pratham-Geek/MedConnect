@@ -6,7 +6,9 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "dev": "node --watch server.js"
+    "dev": "vite",
+    "dev:server": "node --watch server.js",
+    "build": "vite build"
   },
   "engines": {
     "node": ">=20"
@@ -18,6 +20,11 @@
     "express": "^5.1.0",
     "express-rate-limit": "^8.1.0",
     "express-session": "^1.18.1",
-    "mongoose": "^8.19.1"
+    "mongoose": "^8.19.1",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0"
+  },
+  "devDependencies": {
+    "vite": "^6.3.5"
   }
 }
