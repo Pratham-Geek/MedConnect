@@ -43,7 +43,7 @@
 <ul><li>Search doctors by name or specialty.</li><li>View doctor details, ratings, experience, and next available time.</li><li>Book, confirm, and cancel appointments.</li><li>Register and log in as a patient.</li><li>View a prototype clinician dashboard with appointments and availability.</li><li>Use a hospital portal for departments, doctors, patient services, and OPD bookings.</li></ul>
 
 <h2>2. Technologies Used</h2>
-<ul><li><b>HTML5:</b> document structure and application root.</li><li><b>CSS3:</b> layout, colors, typography, responsive design, cards, modals, and dashboards.</li><li><b>Vanilla JavaScript:</b> state management, navigation, filtering, forms, and appointment logic.</li><li><b>Node.js and Express:</b> server and patient authentication API.</li><li><b>MongoDB and Mongoose:</b> patient account and session storage.</li><li><b>bcryptjs:</b> password hashing.</li><li><b>Template literals:</b> dynamic HTML generation.</li><li><b>CSS custom properties:</b> reusable colors and design tokens.</li><li><b>Google Fonts:</b> DM Sans and Manrope for the main design.</li></ul>
+<ul><li><b>HTML5:</b> document structure and application root.</li><li><b>CSS3:</b> layout, colors, typography, responsive design, cards, modals, and dashboards.</li><li><b>Vanilla JavaScript:</b> state management, navigation, filtering, forms, and appointment logic.</li><li><b>Node.js and Express:</b> server and patient/doctor authentication APIs.</li><li><b>MongoDB and Mongoose:</b> patient and doctor account, application, and session storage.</li><li><b>bcryptjs:</b> password hashing.</li><li><b>Template literals:</b> dynamic HTML generation.</li><li><b>CSS custom properties:</b> reusable colors and design tokens.</li><li><b>Google Fonts:</b> DM Sans and Manrope for the main design.</li></ul>
 
 <h2>3. File-by-File Explanation</h2>
 <ul>
@@ -54,8 +54,9 @@
 <li><b>professional.js:</b> A second patient and clinician portal implementation using the global <code>MC</code> object.</li>
 <li><b>professional.css:</b> Styling for the professional portal.</li>
 <li><b>hospital-portal.js:</b> Hospital OPD portal using the global <code>HSP</code> object.</li>
-<li><b>server.js:</b> Express API, MongoDB patient model, password hashing, and server-side sessions.</li>
-<li><b>patient-auth.js:</b> Connects the patient registration and login forms to the API.</li>
+<li><b>server.js:</b> Express API, MongoDB patient and doctor models, password hashing, approval checks, and server-side sessions.</li>
+<li><b>patient-auth.js:</b> Connects patient registration/login and doctor applications to the API.</li>
+<li><b>doctor-portal.js:</b> Connects doctor login and the approval-gated account dashboard to the API.</li>
 <li><b>README.md:</b> Local MongoDB setup and run instructions.</li>
 <li><b>hospital-portal.css:</b> Institutional hospital portal design and responsive rules.</li>
 <li><b>auth-options.js:</b> Adds sign-in and sign-up links after the page is rendered.</li>
@@ -81,12 +82,11 @@ render();</pre>
 
 <h2>6. Authentication and Forms</h2>
 <p>Patient registration and login submit to the Express API. Registration saves a patient record in MongoDB, hashes the password with bcrypt, assigns a CareConnect ID, and creates a server-side session. Login accepts a mobile number or CareConnect ID.</p>
-<p>Clinician account creation is not supported by this patient API. Appointments and clinician workflows remain in-memory and are not saved to MongoDB.</p>
+<p>Doctor applications are stored with a pending status and cannot sign in until an administrator verifies the credentials and marks the record approved in MongoDB Atlas. Patient passwords and doctor passwords are hashed before storage. Appointment management is not connected to the doctor dashboard and is not saved to MongoDB.</p>
 <div class="box warning"><b>Security limitation:</b> This local prototype is not a production medical records system. A real deployment requires HTTPS, privacy and access controls, secure secret management, and a security review.</div>
 
 <h2>7. Clinician Workflow</h2>
-<p>The user can switch between Patient and Doctor or Clinician roles. A clinician dashboard displays appointments, pending requests, profile views, availability slots, and profile completion.</p>
-<ul><li>Pending appointments can be approved.</li><li>Availability buttons toggle an <code>off</code> CSS class.</li><li>Profile progress is displayed visually as 85%.</li><li>The current implementation does not save these changes to a backend.</li></ul>
+<p>Doctors apply with professional details and must be approved in Atlas before they can sign in. The dashboard displays the approved account details; appointment and patient-record access are not implemented.</p>
 
 <h2>8. Hospital OPD Portal</h2>
 <p>The hospital portal provides a more institutional interface for public health services.</p>
@@ -112,7 +112,7 @@ render();</pre>
 <p>A production solution should keep one implementation, create separate routes or pages, or use a component-based framework with a proper router.</p>
 
 <h2>13. Limitations and Improvements</h2>
-<ul><li>Appointments are not persisted.</li><li>Clinician account management is not implemented.</li><li>No real doctor availability service.</li><li>No payment, email, SMS, or reminder integration.</li><li>Some filters and buttons are visual only.</li><li>Inline event handlers reduce maintainability.</li><li>User input is inserted into HTML and should be escaped or safely rendered.</li><li>Accessibility support is incomplete.</li><li>Multiple renderers overwrite the same application root.</li><li>Google Fonts require internet access.</li><li>The local prototype has not been hardened for production use.</li></ul>
+<ul><li>Appointments are not persisted.</li><li>Doctor applications require manual approval in MongoDB Atlas; there is no in-app admin workflow.</li><li>No real doctor availability service.</li><li>No payment, email, SMS, or reminder integration.</li><li>Some filters and buttons are visual only.</li><li>Inline event handlers reduce maintainability.</li><li>User input is inserted into HTML and should be escaped or safely rendered.</li><li>Accessibility support is incomplete.</li><li>Multiple renderers overwrite the same application root.</li><li>Google Fonts require internet access.</li><li>The app has not been hardened for production use.</li></ul>
 <p>Future improvements include persisting appointments, clinician account management, URL routing, automated tests, improved keyboard navigation, ARIA labels, and a single source of truth for doctor and appointment data.</p>
 
 <div class="page-break"></div>
@@ -135,4 +135,4 @@ render();</pre>
 <footer>CareConnect Viva Guide | Frontend prototype documentation</footer>
 </body>
 </html>
-html>
+
