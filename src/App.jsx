@@ -25,6 +25,38 @@ const initialBookings = [
 
 const slots = ['09:30 AM', '10:00 AM', '11:30 AM', '02:30 PM', '04:00 PM', '05:00 PM'];
 
+function appointmentDateOptions() {
+  const today = new Date();
+  today.setHours(12, 0, 0, 0);
+
+  const tomorrow = new Date(today);
+  tomorrow.setDate(today.getDate() + 1);
+
+  const nextMonday = new Date(today);
+  const daysUntilMonday = (8 - nextMonday.getDay()) % 7 || 7;
+  nextMonday.setDate(today.getDate() + daysUntilMonday);
+
+  const dateKey = date => [
+    date.getFullYear(),
+    String(date.getMonth() + 1).padStart(2, '0'),
+    String(date.getDate()).padStart(2, '0')
+  ].join('-');
+
+  const shortDate = date => date.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' }).replace(' ', ' ');
+  const fullDate = date => date.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+
+  return [
+    { key: dateKey(today), label: 'Today', shortDate: shortDate(today), fullDate: fullDate(today) },
+    { key: dateKey(tomorrow), label: 'Tomorrow', shortDate: shortDate(tomorrow), fullDate: fullDate(tomorrow) },
+    { key: dateKey(nextMonday), label: 'Monday', shortDate: shortDate(nextMonday), fullDate: fullDate(nextMonday) }
+  ];
+}
+
+function dateFromKey(key) {
+  const [year, month, day] = key.split('-').map(Number);
+  return new Date(year, month - 1, day, 12);
+}
+
 async function postJson(url, body, unavailableMessage) {
   const response = await fetch(url, {
     method: 'POST',
@@ -479,7 +511,22 @@ function ProfileModal({ doctor, close, book }) {
   );
 }
 
-function BookingModal({ doctor, selectedSlot, setSlot, close, confirm }) {
+function BookingModal({ doctor, selectedSlot, setSlot, selectedDate, setDate, close, confirm }) {
+  const dateOptions = appointmentDateOptions();
+  const activeDate = dateOptions.find(option => option.key === selectedDate) || dateOptions[0];
+  const selectedDateValue = dateFromKey(selectedDate);
+  const activeDateDisplay = dateOptions.some(option => option.key === selectedDate)
+    ? activeDate.fullDate
+    : selectedDateValue.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+  const todayKey = dateOptions[0].key;
+  const maximumDate = new Date();
+  maximumDate.setFullYear(maximumDate.getFullYear() + 1);
+  const maximumDateKey = [
+    maximumDate.getFullYear(),
+    String(maximumDate.getMonth() + 1).padStart(2, '0'),
+    String(maximumDate.getDate()).padStart(2, '0')
+  ].join('-');
+
   return (
     <div className="hp-modal-bg" onClick={event => { if (event.target === event.currentTarget) close(); }}>
       <section className="hp-modal" role="dialog" aria-modal="true" aria-labelledby="booking-title">
@@ -488,15 +535,35 @@ function BookingModal({ doctor, selectedSlot, setSlot, close, confirm }) {
         <p><b>{doctor.name}</b> · {doctor.dept}</p>
         <h3>Select appointment date</h3>
         <div className="hp-slot-grid">
-          <button className="hp-slot active" type="button">Today<br /><b>18 Sep</b></button>
-          <button className="hp-slot" type="button">Tomorrow<br /><b>19 Sep</b></button>
-          <button className="hp-slot" type="button">Monday<br /><b>21 Sep</b></button>
+          {dateOptions.map(option => (
+            <button
+              className={`hp-slot ${selectedDate === option.key ? 'active' : ''}`}
+              type="button"
+              key={option.key}
+              onClick={() => setDate(option.key)}
+            >
+              {option.label}<br /><b>{option.shortDate}</b>
+            </button>
+          ))}
         </div>
+        <label className="hp-date-picker" htmlFor="appointment-date">
+          <span>Or choose another date</span>
+          <input
+            id="appointment-date"
+            type="date"
+            min={todayKey}
+            max={maximumDateKey}
+            value={selectedDate}
+            onChange={event => {
+              if (event.target.value) setDate(event.target.value);
+            }}
+          />
+        </label>
         <h3>Available OPD slots</h3>
         <div className="hp-slot-grid">
           {slots.map(slot => <button className={`hp-slot ${selectedSlot === slot ? 'active' : ''}`} key={slot} type="button" onClick={() => setSlot(slot)}>{slot}</button>)}
         </div>
-        <div className="hp-summary"><b>Appointment request summary</b><br />{doctor.name} · {doctor.dept}<br />18 September 2026 · {selectedSlot}</div>
+        <div className="hp-summary"><b>Appointment request summary</b><br />{doctor.name} · {doctor.dept}<br />{activeDateDisplay} · {selectedSlot}</div>
         <button className="hp-button" type="button" style={{ width: '100%' }} onClick={confirm}>Confirm appointment request</button>
       </section>
     </div>
@@ -512,6 +579,7 @@ export default function App() {
   const [role, setRole] = useState('Patient');
   const [query, setQuery] = useState('');
   const [selectedSlot, setSelectedSlot] = useState('10:00 AM');
+  const [selectedDate, setSelectedDate] = useState(() => appointmentDateOptions()[0].key);
   const [modal, setModal] = useState(null);
   const [bookings, setBookings] = useState(initialBookings);
   const [doctor, setDoctor] = useState(null);
@@ -545,16 +613,22 @@ export default function App() {
   }
 
   function openBooking(id) {
+    setSelectedDate(appointmentDateOptions()[0].key);
     setModal({ type: 'book', id });
   }
 
   function confirmBooking() {
     const selectedDoctor = doctors.find(item => item.id === modal?.id);
     if (!selectedDoctor) return;
+    const bookingDate = dateFromKey(selectedDate).toLocaleDateString('en-GB', {
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric'
+    });
     setBookings(current => [{
       doc: selectedDoctor.name,
       dept: selectedDoctor.dept,
-      date: '18 September 2026',
+      date: bookingDate,
       time: selectedSlot,
       status: 'confirmed'
     }, ...current]);
@@ -615,7 +689,8 @@ export default function App() {
       {content}
       <Footer />
       {modal?.type === 'profile' && selectedDoctor && <ProfileModal doctor={selectedDoctor} close={() => setModal(null)} book={openBooking} />}
-      {modal?.type === 'book' && selectedDoctor && <BookingModal doctor={selectedDoctor} selectedSlot={selectedSlot} setSlot={setSelectedSlot} close={() => setModal(null)} confirm={confirmBooking} />}
+      {modal?.type === 'book' && selectedDoctor && <BookingModal doctor={selectedDoctor} selectedSlot={selectedSlot} setSlot={setSelectedSlot} selectedDate={selectedDate} setDate={setSelectedDate} close={() => setModal(null)} confirm={confirmBooking} />}
     </div>
   );
 }
+
