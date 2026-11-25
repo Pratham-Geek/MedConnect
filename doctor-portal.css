@@ -1,0 +1,19 @@
+.doctor-login-card {
+  max-width: 480px;
+  box-shadow: 0 10px 30px rgba(0, 84, 159, 0.12);
+}
+
+.doctor-login-message {
+  min-height: 20px;
+  color: #b42318;
+  font-size: 13px;
+}
+
+.doctor-dashboard-actions {
+  margin: 14px 0;
+}
+
+.doctor-login-card .hp-button {
+  border-radius: 5px;
+  box-shadow: none;
+}
